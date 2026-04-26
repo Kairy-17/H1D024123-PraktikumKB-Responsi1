@@ -191,10 +191,3 @@ Kedua sistem adalah **web statis** — tidak memerlukan server, database, atau i
 Setiap `index.html` bersifat **self-contained** — HTML, CSS, dan JavaScript tergabung dalam satu file.
 
 ---
-
-## Referensi
-
-- Kusumadewi, S. & Purnomo, H. (2010). *Aplikasi Logika Fuzzy untuk Pendukung Keputusan*. Graha Ilmu.
-- Russell, S. & Norvig, P. (2020). *Artificial Intelligence: A Modern Approach* (4th ed.). Pearson.
-- Turban, E. et al. (2005). *Decision Support Systems and Intelligent Systems*. Prentice Hall.
-- Mamdani, E.H. (1974). Application of fuzzy algorithms for control of simple dynamic plant. *IEE Proceedings*, 121(12), 1585–1588.
