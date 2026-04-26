@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhoneMD — Sistem Pakar Diagnosis Smartphone</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f3ef;
+    --surface: #ffffff;
+    --card: #faf9f6;
+    --border: #e2ddd6;
+    --accent: #1a1a2e;
+    --accent2: #e63946;
+    --accent3: #2d9c5f;
+    --accent4: #f4a261;
+    --text: #1a1a2e;
+    --muted: #7a7268;
+    --tag-bg: #1a1a2e;
+    --tag-text: #f5f3ef;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    min-height: 100vh;
+  }
+
+  /* Noise texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    opacity: 0.025;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  .container {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: flex-start;
+    gap: 24px;
+    margin-bottom: 48px;
+    animation: slideIn 0.5s ease both;
+    border-bottom: 2px solid var(--accent);
+    padding-bottom: 28px;
+  }
+
+  .logo-box {
+    width: 64px; height: 64px;
+    background: var(--accent);
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px;
+    flex-shrink: 0;
+  }
+
+  .header-text {}
+  .header-eyebrow {
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  h1 {
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: var(--accent);
+  }
+
+  .header-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 8px;
+    line-height: 1.6;
+  }
+
+  /* PROGRESS BAR */
+  .progress-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    animation: slideIn 0.5s 0.1s ease both;
+  }
+
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .progress-bar {
+    height: 6px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 99px;
+    transition: width 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  }
+
+  /* QUESTION CARD */
+  .q-card {
+    background: var(--surface);
+    border: 2px solid var(--accent);
+    border-radius: 16px;
+    padding: 32px;
+    margin-bottom: 20px;
+    animation: popIn 0.35s cubic-bezier(0.34,1.56,0.64,1) both;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .q-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent2), var(--accent4), var(--accent3));
+  }
+
+  .q-num {
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .q-text {
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--accent);
+    margin-bottom: 28px;
+  }
+
+  .options { display: flex; flex-direction: column; gap: 10px; }
+
+  .opt-btn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--text);
+    text-align: left;
+  }
+
+  .opt-icon {
+    width: 36px; height: 36px;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+    transition: transform 0.15s;
+  }
+
+  .opt-btn:hover {
+    border-color: var(--accent);
+    background: #fff;
+    transform: translateX(4px);
+    box-shadow: 4px 4px 0 var(--accent);
+  }
+
+  .opt-btn:hover .opt-icon { transform: scale(1.1); }
+
+  .opt-btn.selected {
+    border-color: var(--accent2);
+    background: #fff3f4;
+    box-shadow: 4px 4px 0 var(--accent2);
+  }
+
+  /* BACK BTN */
+  .back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--muted);
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-bottom: 20px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .back-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* CATEGORY SELECTOR */
+  .cat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+
+  @media(min-width:480px) { .cat-grid { grid-template-columns: repeat(3, 1fr); } }
+
+  .cat-card {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 16px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+    animation: popIn 0.35s ease both;
+  }
+
+  .cat-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-3px);
+    box-shadow: 0 6px 20px rgba(26,26,46,0.1);
+  }
+
+  .cat-icon { font-size: 32px; margin-bottom: 8px; }
+  .cat-name {
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .cat-desc { font-size: 10px; color: var(--muted); margin-top: 4px; }
+
+  /* RESULT */
+  #result-section { display: none; }
+
+  .result-banner {
+    background: var(--accent);
+    color: #f5f3ef;
+    border-radius: 16px;
+    padding: 32px;
+    margin-bottom: 20px;
+    animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1) both;
+  }
+
+  .result-eyebrow {
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(245,243,239,0.5);
+    margin-bottom: 8px;
+  }
+
+  .result-title {
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-size: clamp(1.5rem, 4vw, 2.2rem);
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 12px;
+  }
+
+  .result-confidence {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(245,243,239,0.12);
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-size: 12px;
+    color: rgba(245,243,239,0.8);
+  }
+
+  .conf-val {
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: #f5f3ef;
+  }
+
+  .diagnosis-card {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 14px;
+    animation: slideIn 0.4s ease both;
+  }
+
+  .diag-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+
+  .severity-dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    margin-top: 4px;
+    flex-shrink: 0;
+  }
+  .sev-high   { background: var(--accent2); }
+  .sev-medium { background: var(--accent4); }
+  .sev-low    { background: var(--accent3); }
+
+  .diag-title {
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .diag-body { font-size: 12px; color: var(--muted); line-height: 1.7; }
+
+  .rec-list { margin-top: 12px; }
+  .rec-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text);
+    margin-bottom: 6px;
+    padding: 8px 10px;
+    background: var(--card);
+    border-radius: 6px;
+    border-left: 3px solid var(--accent3);
+  }
+
+  .cost-tag {
+    display: inline-block;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-left: 6px;
+  }
+  .cost-free   { background: #d1f5e0; color: #1a7a4a; }
+  .cost-cheap  { background: #fff3cd; color: #856404; }
+  .cost-costly { background: #f8d7da; color: #842029; }
+
+  .disclaimer {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent4);
+    border-radius: 0 10px 10px 0;
+    padding: 14px 16px;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 20px;
+    line-height: 1.7;
+  }
+
+  .btn-restart {
+    display: block;
+    width: 100%;
+    padding: 16px;
+    background: var(--accent);
+    color: #f5f3ef;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-top: 20px;
+    letter-spacing: 0.02em;
+  }
+
+  .btn-restart:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(26,26,46,0.2);
+  }
+
+  /* Expert path breadcrumb */
+  .path-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 20px;
+    font-size: 10px;
+  }
+  .path-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 3px 8px;
+    color: var(--muted);
+  }
+  .path-item.active { background: var(--accent); color: #f5f3ef; border-color: var(--accent); }
+
+  @keyframes slideIn { from { opacity: 0; transform: translateX(-15px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes popIn   { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <header>
+    <div class="logo-box">📱</div>
+    <div class="header-text">
+      <div class="header-eyebrow">Expert System v1.0</div>
+      <h1>PhoneMD</h1>
+      <div class="header-sub">Sistem pakar berbasis forward chaining untuk mendiagnosis kerusakan smartphone. Jawab pertanyaan berikut untuk mendapatkan diagnosis dan rekomendasi.</div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT AREA -->
+  <div id="main-content"></div>
+  <div id="result-section"></div>
+
+</div>
+
+<script>
+// ============================================================
+//  KNOWLEDGE BASE — Rule-based Expert System (Forward Chaining)
+// ============================================================
+
+const CATEGORIES = [
+  { id: 'layar',   icon: '🖥️', name: 'Layar / Display',   desc: 'Masalah tampilan & sentuhan' },
+  { id: 'baterai', icon: '🔋', name: 'Baterai / Daya',    desc: 'Daya tahan & pengisian' },
+  { id: 'kamera',  icon: '📷', name: 'Kamera',             desc: 'Kualitas foto & fitur kamera' },
+  { id: 'audio',   icon: '🔊', name: 'Audio / Speaker',    desc: 'Suara & mikrofon' },
+  { id: 'jaringan',icon: '📶', name: 'Jaringan / Sinyal',  desc: 'WiFi, data, & sinyal seluler' },
+  { id: 'performa',icon: '⚡', name: 'Performa / Sistem',  desc: 'Lemot, hang, & crash' },
+];
+
+// Each category has a question tree leading to diagnoses
+const TREES = {
+  layar: {
+    questions: [
+      { id: 'q1', text: 'Seperti apa masalah layar yang kamu alami?', options: [
+        { icon: '⬛', text: 'Layar hitam total, tidak menyala', next: 'q2' },
+        { icon: '🟣', text: 'Ada garis / bercak warna di layar', next: 'q3' },
+        { icon: '👆', text: 'Layar tidak merespons sentuhan', next: 'q4' },
+        { icon: '💥', text: 'Layar retak / pecah', next: 'q5' },
+      ]},
+      { id: 'q2', text: 'Apakah ponsel bisa menerima panggilan atau bergetar meski layar hitam?', options: [
+        { icon: '✅', text: 'Ya, masih bisa menerima panggilan', next: 'dx_backlight' },
+        { icon: '❌', text: 'Tidak ada respons sama sekali', next: 'dx_mati_total' },
+      ]},
+      { id: 'q3', text: 'Kapan garis/bercak muncul?', options: [
+        { icon: '🕐', text: 'Selalu ada sejak awal dinyalakan', next: 'dx_lcd_rusak' },
+        { icon: '🌡️', text: 'Muncul setelah ponsel panas', next: 'dx_overheat_layar' },
+        { icon: '💧', text: 'Muncul setelah terkena air', next: 'dx_water_damage' },
+      ]},
+      { id: 'q4', text: 'Apakah layar masih menampilkan gambar normal?', options: [
+        { icon: '✅', text: 'Ya, gambar normal tapi tidak bisa disentuh', next: 'dx_digitizer' },
+        { icon: '⚡', text: 'Terkadang bergerak sendiri tanpa disentuh', next: 'dx_ghost_touch' },
+      ]},
+      { id: 'q5', text: 'Seberapa parah retakan tersebut?', options: [
+        { icon: '😊', text: 'Retak kecil, layar masih berfungsi normal', next: 'dx_retak_ringan' },
+        { icon: '😰', text: 'Retak besar + ada kebocoran cairan LCD', next: 'dx_lcd_bocor' },
+      ]},
+    ],
+    diagnoses: {
+      dx_backlight: {
+        title: 'Kerusakan Backlight / Konektor LCD',
+        severity: 'medium',
+        desc: 'Ponsel masih berfungsi normal tetapi backlight (lampu latar) layar mati atau konektor LCD longgar. Sistem masih berjalan.',
+        recs: [
+          { text: 'Coba tekan keras beberapa kali di area sekitar bingkai layar (mungkin konektor longgar)', cost: 'free' },
+          { text: 'Lakukan soft reset / force restart ponsel', cost: 'free' },
+          { text: 'Bawa ke teknisi untuk pemasangan ulang konektor atau penggantian backlight', cost: 'cheap' },
+        ],
+        confidence: 82
+      },
+      dx_mati_total: {
+        title: 'Kerusakan Baterai / IC Power',
+        severity: 'high',
+        desc: 'Ponsel mati total tanpa respons apapun. Kemungkinan baterai habis total, rusak, atau IC power mengalami kerusakan.',
+        recs: [
+          { text: 'Charger selama minimal 30 menit sebelum mencoba menyalakan kembali', cost: 'free' },
+          { text: 'Coba gunakan charger yang berbeda / kabel yang berbeda', cost: 'free' },
+          { text: 'Jika tetap tidak menyala, bawa ke teknisi untuk pemeriksaan IC Power dan baterai', cost: 'costly' },
+        ],
+        confidence: 75
+      },
+      dx_lcd_rusak: {
+        title: 'Kerusakan Panel LCD / AMOLED',
+        severity: 'high',
+        desc: 'Panel layar mengalami kerusakan fisik atau elektronik yang menyebabkan tampilan abnormal secara permanen.',
+        recs: [
+          { text: 'Backup data segera sebelum kondisi bertambah buruk', cost: 'free' },
+          { text: 'Penggantian panel LCD/AMOLED diperlukan — biaya sekitar Rp 300.000–800.000 tergantung tipe', cost: 'costly' },
+        ],
+        confidence: 90
+      },
+      dx_overheat_layar: {
+        title: 'Thermal Throttling / Overheating',
+        severity: 'medium',
+        desc: 'Layar bermasalah saat panas menunjukkan masalah termal. Pasta termal atau ventilasi bermasalah.',
+        recs: [
+          { text: 'Kurangi penggunaan saat pengisian daya', cost: 'free' },
+          { text: 'Hapus aplikasi berjalan di background dan bersihkan cache', cost: 'free' },
+          { text: 'Bawa ke teknisi untuk penggantian pasta termal', cost: 'cheap' },
+        ],
+        confidence: 70
+      },
+      dx_water_damage: {
+        title: 'Kerusakan Akibat Air (Water Damage)',
+        severity: 'high',
+        desc: 'Masuknya air ke dalam ponsel menyebabkan korosi pada komponen elektronik, termasuk konektor layar.',
+        recs: [
+          { text: 'JANGAN dihidupkan paksa — matikan langsung dan keringkan', cost: 'free' },
+          { text: 'Rendam dalam beras atau gunakan silica gel 24–48 jam', cost: 'free' },
+          { text: 'Bawa ke teknisi untuk pembersihan PCB dengan alkohol isopropil', cost: 'cheap' },
+        ],
+        confidence: 85
+      },
+      dx_digitizer: {
+        title: 'Kerusakan Digitizer / Touch Panel',
+        severity: 'medium',
+        desc: 'Lapisan digitizer (sensor sentuh) terpisah dari LCD atau rusak secara fisik, sehingga tidak dapat mendeteksi input sentuhan.',
+        recs: [
+          { text: 'Lakukan restart penuh terlebih dahulu', cost: 'free' },
+          { text: 'Cek apakah masalah muncul setelah update sistem — lakukan rollback jika perlu', cost: 'free' },
+          { text: 'Ganti digitizer / touchscreen assembly di teknisi', cost: 'cheap' },
+        ],
+        confidence: 88
+      },
+      dx_ghost_touch: {
+        title: 'Ghost Touch / Phantom Input',
+        severity: 'medium',
+        desc: 'Layar merespons sentuhan yang tidak ada. Penyebab umum: layar rusak ringan, charger tidak original, atau masalah software.',
+        recs: [
+          { text: 'Coba gunakan charger original / lepas charger saat digunakan', cost: 'free' },
+          { text: 'Factory reset untuk memastikan bukan masalah software', cost: 'free' },
+          { text: 'Jika tetap terjadi, ganti panel layar di teknisi terpercaya', cost: 'cheap' },
+        ],
+        confidence: 72
+      },
+      dx_retak_ringan: {
+        title: 'Kaca Pelindung / Gorilla Glass Retak',
+        severity: 'low',
+        desc: 'Hanya lapisan kaca pelindung yang retak. Fungsi layar masih normal. Perlu segera diperbaiki untuk mencegah kerusakan lebih lanjut.',
+        recs: [
+          { text: 'Pasang tempered glass baru untuk mencegah keretakan melebar', cost: 'free' },
+          { text: 'Ganti kaca depan saja (lebih murah dari ganti LCD penuh) — sekitar Rp 100.000–250.000', cost: 'cheap' },
+        ],
+        confidence: 95
+      },
+      dx_lcd_bocor: {
+        title: 'LCD Bocor — Kerusakan Total Panel',
+        severity: 'high',
+        desc: 'Cairan kristal LCD bocor keluar akibat retakan parah. Panel layar perlu diganti sepenuhnya.',
+        recs: [
+          { text: 'Jangan tekan area bocor — akan memperparah kerusakan', cost: 'free' },
+          { text: 'Segera ganti LCD assembly lengkap di service center resmi', cost: 'costly' },
+        ],
+        confidence: 98
+      },
+    }
+  },
+
+  baterai: {
+    questions: [
+      { id: 'q1', text: 'Apa masalah utama yang kamu alami dengan baterai?', options: [
+        { icon: '📉', text: 'Baterai cepat habis / boros', next: 'q2' },
+        { icon: '🔌', text: 'Pengisian lambat atau tidak mau mengisi', next: 'q3' },
+        { icon: '💀', text: 'Ponsel mati tiba-tiba meski baterai masih ada', next: 'dx_baterai_tua' },
+        { icon: '🫧', text: 'Baterai mengembung / casing terangkat', next: 'dx_baterai_kembung' },
+      ]},
+      { id: 'q2', text: 'Seberapa cepat baterai habis?', options: [
+        { icon: '⚡', text: 'Kurang dari 3 jam pemakaian normal', next: 'dx_baterai_aus' },
+        { icon: '📱', text: '3–6 jam, tapi terasa lebih boros dari biasanya', next: 'dx_app_boros' },
+      ]},
+      { id: 'q3', text: 'Apa yang terjadi saat mengisi daya?', options: [
+        { icon: '🔌', text: 'Tidak terdeteksi sama sekali saat dicolok', next: 'dx_port_rusak' },
+        { icon: '🐢', text: 'Terdeteksi tapi pengisian sangat lambat', next: 'dx_charger_lemah' },
+      ]},
+    ],
+    diagnoses: {
+      dx_baterai_tua: {
+        title: 'Baterai Aus / Kapasitas Berkurang',
+        severity: 'medium',
+        desc: 'Baterai kehilangan kemampuan menahan arus sehingga ponsel mati mendadak meski indikator masih menunjukkan persentase tertentu.',
+        recs: [
+          { text: 'Kalibrasi baterai: isi penuh 100%, gunakan sampai habis total, ulangi 2–3 kali', cost: 'free' },
+          { text: 'Cek kesehatan baterai di pengaturan (iOS: Battery Health, Android: *#*#4636#*#*)', cost: 'free' },
+          { text: 'Ganti baterai baru di service center resmi atau teknisi terpercaya', cost: 'cheap' },
+        ],
+        confidence: 80
+      },
+      dx_baterai_kembung: {
+        title: '⚠️ Baterai Kembung — BERBAHAYA',
+        severity: 'high',
+        desc: 'Baterai lithium mengembung karena gas yang terbentuk akibat kerusakan sel. Ini BERBAHAYA dan berpotensi menyebabkan kebakaran atau ledakan.',
+        recs: [
+          { text: 'SEGERA matikan ponsel dan jangan diisi daya lagi', cost: 'free' },
+          { text: 'Jauhkan dari benda mudah terbakar dan jangan ditekan', cost: 'free' },
+          { text: 'Bawa ke service center untuk penggantian baterai HARI INI', cost: 'costly' },
+        ],
+        confidence: 99
+      },
+      dx_baterai_aus: {
+        title: 'Kapasitas Baterai Drop Signifikan',
+        severity: 'medium',
+        desc: 'Baterai telah melewati banyak siklus pengisian sehingga kapasitas aktualnya jauh di bawah kapasitas nominal.',
+        recs: [
+          { text: 'Gunakan mode hemat daya (power saving mode)', cost: 'free' },
+          { text: 'Matikan fitur yang tidak digunakan: GPS, Bluetooth, NFC', cost: 'free' },
+          { text: 'Ganti baterai untuk performa optimal kembali', cost: 'cheap' },
+        ],
+        confidence: 85
+      },
+      dx_app_boros: {
+        title: 'Aplikasi Berjalan di Background',
+        severity: 'low',
+        desc: 'Kemungkinan ada aplikasi yang mengonsumsi daya berlebihan di background, atau pembaruan sistem yang menyebabkan penggunaan CPU meningkat.',
+        recs: [
+          { text: 'Cek penggunaan baterai per aplikasi di pengaturan', cost: 'free' },
+          { text: 'Hapus atau nonaktifkan aplikasi boros yang tidak penting', cost: 'free' },
+          { text: 'Update semua aplikasi ke versi terbaru', cost: 'free' },
+        ],
+        confidence: 68
+      },
+      dx_port_rusak: {
+        title: 'Port Pengisian Rusak / Kotor',
+        severity: 'medium',
+        desc: 'Port USB/Lightning kotor, bengkok, atau komponen di dalamnya rusak sehingga tidak ada kontak listrik.',
+        recs: [
+          { text: 'Bersihkan port dengan sikat gigi kering atau tusuk gigi — mungkin ada debu terkumpul', cost: 'free' },
+          { text: 'Coba kabel dan adaptor yang berbeda untuk mengisolasi masalah', cost: 'free' },
+          { text: 'Jika tetap bermasalah, ganti port charging di teknisi', cost: 'cheap' },
+        ],
+        confidence: 78
+      },
+      dx_charger_lemah: {
+        title: 'Charger / Kabel Bermasalah atau Fast Charge Nonaktif',
+        severity: 'low',
+        desc: 'Charger tidak memberikan daya yang cukup, kabel rusak, atau fitur fast charging tidak aktif.',
+        recs: [
+          { text: 'Coba kabel dan kepala charger yang berbeda (gunakan yang original/tersertifikasi)', cost: 'free' },
+          { text: 'Aktifkan pengisian cepat di pengaturan baterai', cost: 'free' },
+          { text: 'Bersihkan port dan pastikan kabel terpasang kuat', cost: 'free' },
+        ],
+        confidence: 72
+      },
+    }
+  },
+
+  kamera: {
+    questions: [
+      { id: 'q1', text: 'Apa masalah yang kamu alami dengan kamera?', options: [
+        { icon: '🌫️', text: 'Foto/video blur atau buram', next: 'q2' },
+        { icon: '💥', text: 'Aplikasi kamera crash / tidak bisa dibuka', next: 'dx_cam_app' },
+        { icon: '⬛', text: 'Layar kamera hitam / tidak tampil preview', next: 'dx_cam_hardware' },
+        { icon: '🌑', text: 'Ada bintik / titik hitam di foto', next: 'dx_debu_lensa' },
+      ]},
+      { id: 'q2', text: 'Kapan foto blur terjadi?', options: [
+        { icon: '🌙', text: 'Terutama di kondisi gelap / malam', next: 'dx_ois_rusak' },
+        { icon: '☀️', text: 'Di semua kondisi cahaya', next: 'dx_lensa_kotor' },
+        { icon: '🎬', text: 'Hanya saat merekam video', next: 'dx_eis_disabled' },
+      ]},
+    ],
+    diagnoses: {
+      dx_lensa_kotor: {
+        title: 'Lensa Kamera Kotor / Tergores',
+        severity: 'low',
+        desc: 'Lensa tertutup noda, sidik jari, atau debu yang menyebabkan cahaya tersebar dan foto terlihat blur atau hazy.',
+        recs: [
+          { text: 'Bersihkan lensa dengan kain microfiber yang bersih', cost: 'free' },
+          { text: 'Cek apakah kaca pelindung lensa retak — ganti jika perlu', cost: 'cheap' },
+        ],
+        confidence: 90
+      },
+      dx_ois_rusak: {
+        title: 'Optical Image Stabilization (OIS) Bermasalah',
+        severity: 'medium',
+        desc: 'Modul OIS yang menstabilkan gambar mengalami gangguan, sehingga foto di kondisi minim cahaya (exposure panjang) sangat blur.',
+        recs: [
+          { text: 'Coba matikan OIS di pengaturan kamera dan lihat perubahan', cost: 'free' },
+          { text: 'Gunakan tripod saat memotret di kondisi gelap sebagai solusi sementara', cost: 'free' },
+          { text: 'Bawa ke service center untuk kalibrasi atau penggantian modul kamera', cost: 'costly' },
+        ],
+        confidence: 74
+      },
+      dx_eis_disabled: {
+        title: 'Electronic Image Stabilization (EIS) Nonaktif',
+        severity: 'low',
+        desc: 'Stabilisasi elektronik untuk video kemungkinan nonaktif di pengaturan atau ada bug software.',
+        recs: [
+          { text: 'Aktifkan Video Stabilization di pengaturan kamera', cost: 'free' },
+          { text: 'Update aplikasi kamera ke versi terbaru', cost: 'free' },
+          { text: 'Coba aplikasi kamera pihak ketiga untuk memastikan masalah di software atau hardware', cost: 'free' },
+        ],
+        confidence: 80
+      },
+      dx_cam_app: {
+        title: 'Crash Aplikasi Kamera (Software)',
+        severity: 'low',
+        desc: 'Masalah pada aplikasi kamera atau cache yang korup menyebabkan aplikasi tidak bisa berjalan dengan baik.',
+        recs: [
+          { text: 'Hapus cache aplikasi kamera di pengaturan > aplikasi', cost: 'free' },
+          { text: 'Restart ponsel dan coba lagi', cost: 'free' },
+          { text: 'Jika masih crash, lakukan factory reset (backup data dulu)', cost: 'free' },
+        ],
+        confidence: 85
+      },
+      dx_cam_hardware: {
+        title: 'Modul Kamera Rusak / Konektor Lepas',
+        severity: 'high',
+        desc: 'Kamera tidak mengirimkan gambar sama sekali. Konektor flex kamera mungkin lepas atau modul kamera mengalami kerusakan fisik.',
+        recs: [
+          { text: 'Coba restart ponsel beberapa kali', cost: 'free' },
+          { text: 'Bawa ke teknisi untuk pemeriksaan konektor kamera', cost: 'cheap' },
+          { text: 'Jika konektor oke, kemungkinan perlu penggantian modul kamera', cost: 'costly' },
+        ],
+        confidence: 82
+      },
+      dx_debu_lensa: {
+        title: 'Debu / Kontaminasi di Dalam Lensa',
+        severity: 'medium',
+        desc: 'Partikel debu masuk ke dalam modul kamera (bukan di luar lensa) dan menempel di elemen optik internal, menyebabkan bintik permanen di foto.',
+        recs: [
+          { text: 'Bersihkan bagian luar terlebih dahulu untuk memastikan bintik bukan dari luar', cost: 'free' },
+          { text: 'Jika bintik tetap ada setelah lensa luar bersih, bawa ke teknisi untuk pembersihan internal', cost: 'cheap' },
+        ],
+        confidence: 88
+      },
+    }
+  },
+
+  audio: {
+    questions: [
+      { id: 'q1', text: 'Apa masalah audio yang kamu alami?', options: [
+        { icon: '🔇', text: 'Speaker tidak mengeluarkan suara sama sekali', next: 'q2' },
+        { icon: '📢', text: 'Suara pecah / distorsi saat volume tinggi', next: 'dx_speaker_rusak' },
+        { icon: '🎙️', text: 'Orang lain tidak bisa mendengar suaraku saat telepon', next: 'dx_mic_rusak' },
+        { icon: '🎧', text: 'Jack audio / Bluetooth bermasalah', next: 'q3' },
+      ]},
+      { id: 'q2', text: 'Apakah suara muncul jika menggunakan earphone/Bluetooth?', options: [
+        { icon: '✅', text: 'Ya, earphone / Bluetooth normal', next: 'dx_speaker_fisik' },
+        { icon: '❌', text: 'Tidak, semua audio bermasalah', next: 'dx_audio_ic' },
+      ]},
+      { id: 'q3', text: 'Masalah audio mana yang terjadi?', options: [
+        { icon: '🔌', text: 'Jack 3.5mm — suara terputus-putus saat digerakkan', next: 'dx_jack_rusak' },
+        { icon: '📶', text: 'Bluetooth tidak terdeteksi atau sering disconnect', next: 'dx_bluetooth' },
+      ]},
+    ],
+    diagnoses: {
+      dx_speaker_fisik: {
+        title: 'Speaker Utama Rusak / Tersumbat',
+        severity: 'medium',
+        desc: 'Speaker fisik mengalami kerusakan membran atau tersumbat oleh debu dan kotoran.',
+        recs: [
+          { text: 'Bersihkan grill speaker dengan sikat gigi kering atau udara bertekanan rendah', cost: 'free' },
+          { text: 'Cek di pengaturan suara apakah volume tidak di-mute', cost: 'free' },
+          { text: 'Jika tetap tidak berbunyi, ganti speaker di teknisi', cost: 'cheap' },
+        ],
+        confidence: 83
+      },
+      dx_audio_ic: {
+        title: 'Kerusakan IC Audio',
+        severity: 'high',
+        desc: 'Chip audio (IC audio) mengalami kerusakan sehingga semua jalur audio terputus.',
+        recs: [
+          { text: 'Lakukan factory reset untuk memastikan bukan masalah software', cost: 'free' },
+          { text: 'Bawa ke service center untuk pemeriksaan dan penggantian IC audio', cost: 'costly' },
+        ],
+        confidence: 70
+      },
+      dx_speaker_rusak: {
+        title: 'Membran Speaker Robek',
+        severity: 'medium',
+        desc: 'Membran speaker robek atau rusak menyebabkan distorsi suara saat dipaksa bekerja pada volume tinggi.',
+        recs: [
+          { text: 'Hindari penggunaan pada volume maksimal untuk mencegah kerusakan bertambah', cost: 'free' },
+          { text: 'Ganti unit speaker di teknisi — relatif murah', cost: 'cheap' },
+        ],
+        confidence: 87
+      },
+      dx_mic_rusak: {
+        title: 'Mikrofon Rusak / Tersumbat',
+        severity: 'medium',
+        desc: 'Mikrofon utama tidak berfungsi optimal, bisa karena kerusakan fisik, debu, atau masalah software.',
+        recs: [
+          { text: 'Bersihkan lubang mikrofon dengan lembut menggunakan jarum tipis / tusuk gigi', cost: 'free' },
+          { text: 'Test mikrofon dengan merekam suara di aplikasi voice recorder', cost: 'free' },
+          { text: 'Jika tetap bermasalah, ganti mikrofon di teknisi', cost: 'cheap' },
+        ],
+        confidence: 80
+      },
+      dx_jack_rusak: {
+        title: 'Jack Audio 3.5mm Rusak / Kotor',
+        severity: 'low',
+        desc: 'Kontak di dalam jack longgar, kotor, atau bengkok sehingga koneksi tidak stabil.',
+        recs: [
+          { text: 'Bersihkan jack dengan cotton bud tipis yang sedikit dibasahi alkohol isopropil', cost: 'free' },
+          { text: 'Gunakan adaptor USB-C to 3.5mm sebagai solusi sementara', cost: 'cheap' },
+          { text: 'Ganti port jack di teknisi jika masalah persisten', cost: 'cheap' },
+        ],
+        confidence: 78
+      },
+      dx_bluetooth: {
+        title: 'Modul Bluetooth Bermasalah',
+        severity: 'medium',
+        desc: 'Chip WiFi/Bluetooth mengalami gangguan software atau hardware.',
+        recs: [
+          { text: 'Matikan Bluetooth, restart ponsel, lalu aktifkan kembali', cost: 'free' },
+          { text: 'Reset pengaturan jaringan (Settings > Reset > Reset Network Settings)', cost: 'free' },
+          { text: 'Jika masih bermasalah setelah factory reset, bawa ke service center', cost: 'costly' },
+        ],
+        confidence: 65
+      },
+    }
+  },
+
+  jaringan: {
+    questions: [
+      { id: 'q1', text: 'Masalah jaringan apa yang dialami?', options: [
+        { icon: '📵', text: 'Tidak ada sinyal seluler sama sekali', next: 'q2' },
+        { icon: '📶', text: 'Sinyal lemah atau sering hilang', next: 'dx_antena' },
+        { icon: '📡', text: 'WiFi tidak bisa terhubung / lambat', next: 'dx_wifi' },
+        { icon: '🌐', text: 'Internet lambat meski sinyal penuh', next: 'dx_inet_lambat' },
+      ]},
+      { id: 'q2', text: 'Apakah SIM card terdeteksi di pengaturan?', options: [
+        { icon: '✅', text: 'Ya, SIM terdeteksi tapi tidak ada sinyal', next: 'dx_modem' },
+        { icon: '❌', text: 'Tidak, SIM tidak terdeteksi sama sekali', next: 'dx_sim_slot' },
+      ]},
+    ],
+    diagnoses: {
+      dx_antena: {
+        title: 'Antena Internal Lemah / Terhalang',
+        severity: 'medium',
+        desc: 'Antena internal longgar, rusak, atau terhalang casing. Bisa juga masalah area dengan coverage buruk.',
+        recs: [
+          { text: 'Lepas casing/cover belakang ponsel — kadang menghalangi sinyal antena', cost: 'free' },
+          { text: 'Pindah ke area berbeda untuk memastikan bukan masalah coverage operator', cost: 'free' },
+          { text: 'Bawa ke teknisi untuk pemeriksaan dan penyolderan ulang antena', cost: 'cheap' },
+        ],
+        confidence: 70
+      },
+      dx_wifi: {
+        title: 'Masalah Modul WiFi / Pengaturan Jaringan',
+        severity: 'low',
+        desc: 'WiFi bermasalah bisa disebabkan cache jaringan korup, konflik IP, atau gangguan pada chip WiFi.',
+        recs: [
+          { text: 'Forget network dan connect ulang WiFi', cost: 'free' },
+          { text: 'Reset pengaturan jaringan di menu pengaturan > reset', cost: 'free' },
+          { text: 'Pastikan router/modem tidak bermasalah dengan mencoba perangkat lain', cost: 'free' },
+        ],
+        confidence: 72
+      },
+      dx_inet_lambat: {
+        title: 'Throttling Data / Kuota Habis',
+        severity: 'low',
+        desc: 'Internet lambat meski sinyal penuh biasanya disebabkan kuota data habis (throttle), jaringan padat, atau APN salah.',
+        recs: [
+          { text: 'Cek sisa kuota data di aplikasi operator', cost: 'free' },
+          { text: 'Reset APN ke pengaturan default operator', cost: 'free' },
+          { text: 'Gunakan WiFi sebagai alternatif', cost: 'free' },
+        ],
+        confidence: 80
+      },
+      dx_modem: {
+        title: 'Modem Baseband Bermasalah',
+        severity: 'high',
+        desc: 'Chip modem/baseband yang menangani komunikasi seluler mengalami gangguan software atau hardware.',
+        recs: [
+          { text: 'Aktifkan Airplane Mode 30 detik, lalu nonaktifkan kembali', cost: 'free' },
+          { text: 'Update firmware/software ponsel ke versi terbaru', cost: 'free' },
+          { text: 'Jika masalah persisten, bawa ke service center untuk pemeriksaan modem', cost: 'costly' },
+        ],
+        confidence: 73
+      },
+      dx_sim_slot: {
+        title: 'Slot SIM Card Rusak / Kontak Bengkok',
+        severity: 'medium',
+        desc: 'Slot SIM mengalami kerusakan fisik atau pin kontak bengkok sehingga tidak dapat membaca kartu.',
+        recs: [
+          { text: 'Lepas dan pasang ulang SIM card dengan lembut', cost: 'free' },
+          { text: 'Bersihkan kontak SIM dengan penghapus karet dengan lembut', cost: 'free' },
+          { text: 'Coba SIM card yang berbeda untuk memastikan bukan kartu yang rusak', cost: 'free' },
+          { text: 'Bawa ke teknisi untuk penggantian slot SIM jika perlu', cost: 'cheap' },
+        ],
+        confidence: 82
+      },
+    }
+  },
+
+  performa: {
+    questions: [
+      { id: 'q1', text: 'Masalah performa apa yang dialami?', options: [
+        { icon: '🐌', text: 'Ponsel sangat lambat / lag', next: 'q2' },
+        { icon: '💀', text: 'Sering hang / freeze mendadak', next: 'dx_hang' },
+        { icon: '🔁', text: 'Restart sendiri secara acak', next: 'dx_restart_tiba' },
+        { icon: '🌡️', text: 'Ponsel terasa sangat panas', next: 'dx_overheat' },
+      ]},
+      { id: 'q2', text: 'Kapan kelambatan mulai terjadi?', options: [
+        { icon: '📅', text: 'Sejak update sistem / aplikasi terbaru', next: 'dx_update_lambat' },
+        { icon: '💾', text: 'Sudah lama, makin parah seiring waktu', next: 'dx_storage_penuh' },
+      ]},
+    ],
+    diagnoses: {
+      dx_update_lambat: {
+        title: 'Masalah Kompatibilitas Update',
+        severity: 'low',
+        desc: 'Update OS atau aplikasi terbaru mungkin tidak dioptimalkan untuk spesifikasi ponselmu, menyebabkan performa turun.',
+        recs: [
+          { text: 'Hapus cache semua aplikasi di Settings > Storage', cost: 'free' },
+          { text: 'Hapus aplikasi yang jarang digunakan', cost: 'free' },
+          { text: 'Pertimbangkan factory reset jika masalah parah (backup dulu)', cost: 'free' },
+        ],
+        confidence: 75
+      },
+      dx_storage_penuh: {
+        title: 'Storage Hampir Penuh',
+        severity: 'low',
+        desc: 'Ruang penyimpanan yang hampir penuh menyebabkan sistem tidak memiliki ruang untuk file temporary, membuat ponsel terasa lambat.',
+        recs: [
+          { text: 'Hapus foto/video yang tidak perlu atau pindah ke cloud/komputer', cost: 'free' },
+          { text: 'Hapus cache aplikasi dan file sampah dengan app cleaner', cost: 'free' },
+          { text: 'Gunakan kartu microSD untuk memperluas storage (jika ada slot)', cost: 'cheap' },
+        ],
+        confidence: 85
+      },
+      dx_hang: {
+        title: 'RAM Tidak Mencukupi / Memory Leak',
+        severity: 'medium',
+        desc: 'RAM terlalu penuh karena banyak aplikasi berjalan di background atau ada memory leak pada aplikasi tertentu.',
+        recs: [
+          { text: 'Tutup semua aplikasi di background secara berkala', cost: 'free' },
+          { text: 'Identifikasi dan uninstall aplikasi yang menggunakan RAM berlebih', cost: 'free' },
+          { text: 'Factory reset sebagai solusi akhir untuk membersihkan sistem', cost: 'free' },
+        ],
+        confidence: 78
+      },
+      dx_restart_tiba: {
+        title: 'Restart Acak — Baterai atau Software',
+        severity: 'medium',
+        desc: 'Restart mendadak sering disebabkan baterai yang rusak (drop voltage tiba-tiba), software bug, atau overheat.',
+        recs: [
+          { text: 'Cek kesehatan baterai — restart acak sering disebabkan baterai lemah', cost: 'free' },
+          { text: 'Update sistem ke versi terbaru — mungkin ada bug fix', cost: 'free' },
+          { text: 'Jika setelah factory reset masih restart, kemungkinan hardware — bawa ke teknisi', cost: 'cheap' },
+        ],
+        confidence: 70
+      },
+      dx_overheat: {
+        title: 'Overheating — Prosesor / Termal',
+        severity: 'medium',
+        desc: 'Panas berlebih pada prosesor biasanya disebabkan terlalu banyak proses berjalan bersamaan, pengisian sambil bermain, atau pasta termal rusak.',
+        recs: [
+          { text: 'Jangan charger sambil main game / aplikasi berat', cost: 'free' },
+          { text: 'Kurangi kecerahan layar dan matikan fitur yang tidak digunakan', cost: 'free' },
+          { text: 'Bersihkan cache dan hapus aplikasi yang berjalan terus-menerus di background', cost: 'free' },
+          { text: 'Jika selalu panas bahkan idle, bawa ke teknisi — mungkin pasta termal perlu diganti', cost: 'cheap' },
+        ],
+        confidence: 77
+      },
+    }
+  },
+};
+
+// ============================================================
+//  STATE
+// ============================================================
+let state = {
+  phase: 'category',  // 'category' | 'questions' | 'result'
+  category: null,
+  currentQ: null,
+  path: [],  // [{qText, choiceText}]
+  diagnosis: null,
+};
+
+// ============================================================
+//  RENDER
+// ============================================================
+function render() {
+  const main = document.getElementById('main-content');
+  const res  = document.getElementById('result-section');
+  res.style.display = 'none';
+  res.innerHTML = '';
+
+  if (state.phase === 'category') {
+    renderCategory(main);
+  } else if (state.phase === 'questions') {
+    renderQuestion(main);
+  } else if (state.phase === 'result') {
+    main.innerHTML = '';
+    renderResult(res);
+  }
+}
+
+function renderCategory(el) {
+  const total = Object.keys(CATEGORIES).length;
+  el.innerHTML = `
+    <div class="progress-wrap">
+      <div class="progress-header">
+        <span>LANGKAH 1 DARI 2</span>
+        <span>PILIH KATEGORI</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:50%"></div></div>
+    </div>
+    <div class="q-card">
+      <div class="q-num">SISTEM PAKAR / FORWARD CHAINING</div>
+      <div class="q-text">Komponen mana yang bermasalah pada smartphonemu?</div>
+      <div class="cat-grid">
+        ${CATEGORIES.map((c,i) => `
+          <div class="cat-card" style="animation-delay:${i*0.05}s" onclick="selectCategory('${c.id}')">
+            <div class="cat-icon">${c.icon}</div>
+            <div class="cat-name">${c.name}</div>
+            <div class="cat-desc">${c.desc}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderQuestion(el) {
+  const tree = TREES[state.category];
+  const q    = tree.questions.find(q => q.id === state.currentQ);
+  const stepNum = state.path.length + 2;
+
+  // Breadcrumb
+  const pathHtml = state.path.map((p,i) => `
+    <div class="path-item">${p.choiceText.slice(0,20)}${p.choiceText.length>20?'…':''}</div>
+  `).join('<span style="color:var(--muted);font-size:11px;">›</span>');
+
+  el.innerHTML = `
+    <div class="progress-wrap">
+      <div class="progress-header">
+        <span>LANGKAH 2 DARI 2 — DIAGNOSIS</span>
+        <span>PERTANYAAN ${state.path.length + 1}</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(95, 50 + state.path.length * 15)}%"></div></div>
+    </div>
+    ${state.path.length > 0 ? `
+      <button class="back-btn" onclick="goBack()">← Kembali</button>
+      <div class="path-wrap">${pathHtml}</div>
+    ` : `<button class="back-btn" onclick="resetAll()">← Ganti Kategori</button>`}
+    <div class="q-card">
+      <div class="q-num">PERTANYAAN ${state.path.length + 1} — ${CATEGORIES.find(c=>c.id===state.category).name.toUpperCase()}</div>
+      <div class="q-text">${q.text}</div>
+      <div class="options">
+        ${q.options.map(opt => `
+          <button class="opt-btn" onclick="answer('${q.id}', '${opt.next}', \`${opt.text.replace(/`/g,"'")}\`)">
+            <div class="opt-icon">${opt.icon}</div>
+            <span>${opt.text}</span>
+          </button>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderResult(el) {
+  el.style.display = 'block';
+
+  const dx   = TREES[state.category].diagnoses[state.diagnosis];
+  const sevColor = dx.severity === 'high' ? '#e63946' : dx.severity === 'medium' ? '#f4a261' : '#2d9c5f';
+  const sevLabel = dx.severity === 'high' ? 'Parah' : dx.severity === 'medium' ? 'Sedang' : 'Ringan';
+
+  const recsHtml = dx.recs.map((r,i) => `
+    <div class="rec-item">
+      <span style="color:var(--accent3);font-weight:bold;flex-shrink:0">${i+1}.</span>
+      <span>${r.text}
+        <span class="cost-tag cost-${r.cost}">${r.cost==='free'?'Gratis':r.cost==='cheap'?'Biaya Kecil':'Biaya Besar'}</span>
+      </span>
+    </div>
+  `).join('');
+
+  const pathStepsHtml = state.path.map((p,i) => `
+    <div class="trace-line" style="display:flex;gap:10px;font-size:11px;line-height:1.8;">
+      <span style="color:var(--accent);min-width:90px;flex-shrink:0">Langkah ${i+1}</span>
+      <span style="color:var(--muted)">${p.choiceText}</span>
+    </div>
+  `).join('');
+
+  el.innerHTML = `
+    <div class="result-banner">
+      <div class="result-eyebrow">🔬 DIAGNOSIS SISTEM PAKAR</div>
+      <div class="result-title">${dx.title}</div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;">
+        <div class="result-confidence">
+          <span>Kepercayaan:</span>
+          <span class="conf-val">${dx.confidence}%</span>
+        </div>
+        <div class="result-confidence">
+          <span>Tingkat Kerusakan:</span>
+          <span class="conf-val" style="color:${sevColor}">${sevLabel}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="diagnosis-card" style="animation-delay:0.1s">
+      <div class="diag-header">
+        <div class="severity-dot sev-${dx.severity}"></div>
+        <div>
+          <div class="diag-title">Penjelasan</div>
+        </div>
+      </div>
+      <div class="diag-body">${dx.desc}</div>
+    </div>
+
+    <div class="diagnosis-card" style="animation-delay:0.2s">
+      <div class="diag-header">
+        <div class="severity-dot" style="background:var(--accent3)"></div>
+        <div><div class="diag-title">Rekomendasi Tindakan</div></div>
+      </div>
+      <div class="rec-list">${recsHtml}</div>
+    </div>
+
+    <div class="diagnosis-card" style="animation-delay:0.3s">
+      <div class="diag-title" style="margin-bottom:12px;">🔍 Jejak Inferensi (Forward Chaining)</div>
+      <div style="background:var(--card);border-radius:8px;padding:14px;font-family:'JetBrains Mono',monospace;">
+        <div style="font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;">ALUR PENALARAN:</div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Kategori: <strong style="color:var(--accent)">${CATEGORIES.find(c=>c.id===state.category).name}</strong></div>
+        ${pathStepsHtml}
+        <div style="font-size:11px;color:var(--muted);margin-top:6px;">Kesimpulan: <strong style="color:var(--accent)">${dx.title}</strong></div>
+      </div>
+    </div>
+
+    <div class="disclaimer">
+      ⚠️ <strong>Disclaimer:</strong> Sistem pakar ini merupakan panduan awal berdasarkan gejala yang dilaporkan. Diagnosis aktual dapat berbeda tergantung kondisi spesifik perangkat. Selalu konsultasikan dengan teknisi profesional atau service center resmi untuk penanganan yang tepat.
+    </div>
+
+    <button class="btn-restart" onclick="resetAll()">🔄 Diagnosis Ulang</button>
+  `;
+
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ============================================================
+//  ACTIONS
+// ============================================================
+function selectCategory(catId) {
+  state.category = catId;
+  state.phase = 'questions';
+  state.currentQ = 'q1';
+  state.path = [];
+  render();
+}
+
+function answer(qId, next, choiceText) {
+  state.path.push({ qId, choiceText });
+
+  if (next.startsWith('dx_')) {
+    // It's a diagnosis
+    state.diagnosis = next;
+    state.phase = 'result';
+  } else {
+    // Next question
+    state.currentQ = next;
+  }
+  render();
+}
+
+function goBack() {
+  if (state.path.length === 0) {
+    resetAll();
+    return;
+  }
+  const last = state.path.pop();
+  state.currentQ = last.qId;
+  state.phase = 'questions';
+  render();
+}
+
+function resetAll() {
+  state = { phase: 'category', category: null, currentQ: null, path: [], diagnosis: null };
+  render();
+}
+
+// Init
+render();
+</script>
+</body>
+</html>
